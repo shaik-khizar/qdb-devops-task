@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: qdb-app
+  labels:
+    name: qdb-app
+    environment: production

@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdb-devops-app-service
+  namespace: qdb-app
+  labels:
+    app: qdb-app
+    component: network
+spec:
+  # LoadBalancer exposes the service to the internet
+  type: LoadBalancer
+  
+  # Route to pods with label app: qdb-app
+  selector:
+    app: qdb-app
+  
+  # Port configuration
+  ports:
+  - name: http
+    port: 80                # External port (what users access)
+    targetPort: 8080        # Internal port (what app listens on)
+    protocol: TCP
+  
+  # Session affinity (optional, helps with sticky sessions)
+  sessionAffinity: None
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: qdb-devops-app-hpa
+  namespace: qdb-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: qdb-devops-app
+  
+  # Min and max replicas
+  minReplicas: 2
+  maxReplicas: 5
+  
+  # Scale when CPU usage > 70%
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  
+  # Scale when memory usage > 80%
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80

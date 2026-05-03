@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qdb-devops-app
+  namespace: qdb-app
+  labels:
+    app: qdb-app
+    version: v1
+    component: application
+spec:
+  # Number of replicas (2 for high availability)
+  replicas: 2
+  
+  # Selector to match pods
+  selector:
+    matchLabels:
+      app: qdb-app
+  
+  # Rolling update strategy (no downtime)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  
+  # Pod template
+  template:
+    metadata:
+      labels:
+        app: qdb-app
+        version: v1
+    spec:
+      # Spread pods across different nodes (high availability)
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - qdb-app
+              topologyKey: kubernetes.io/hostname
+      
+      # Container specification
+      containers:
+      - name: app
+        # IMPORTANT: Replace with your ACR login server
+        image: qdbacr1234.azurecr.io/qdb-app:v1
+        imagePullPolicy: Always
+        
+        # Port the app listens on
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        
+        # Resource requests and limits
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        
+        # Liveness probe - restarts container if it's unhealthy
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 30
+          timeoutSeconds: 3
+          failureThreshold: 3
+        
+        # Readiness probe - stops sending traffic if container is not ready
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 2
+        
+        # Environment variables from ConfigMap
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: PORT
+          value: "8080"
+        
+        # Optional: Graceful shutdown (wait 15 seconds before killing)
+        lifecycle:
+          preStop:
+            exec:
+              command: ["/bin/sh", "-c", "sleep 15"]
+        
+        # Security context for the container
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1001
+      
+      # Pod-level security context
+      securityContext:
+        fsGroup: 1001
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: qdb-app
+data:
+  LOG_LEVEL: "info"
+  APP_NAME: "qdb-devops-app"
+  ENVIRONMENT: "production"
