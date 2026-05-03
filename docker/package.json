@@ -1,0 +1,21 @@
+{
+  "name": "qdb-devops-app",
+  "version": "1.0.0",
+  "description": "QDB DevOps Task - Simple Node.js application deployed on Kubernetes",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "devops",
+    "kubernetes",
+    "docker",
+    "azure"
+  ],
+  "author": "Shaik",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
