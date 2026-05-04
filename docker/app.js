@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>QDB DevOps App</title>
+        <title>QDB DevOps Application</title>
         <style>
           body {
             font-family: Arial, sans-serif;
