@@ -5,12 +5,24 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 3.0"
     }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.0"
+    }
   }
 }
 
 provider "azurerm" {
   features {}
   skip_provider_registration = true
+}
+
+# Kubernetes provider configuration
+provider "kubernetes" {
+  host                   = azurerm_kubernetes_cluster.aks.kube_config[0].host
+  client_certificate     = base64decode(azurerm_kubernetes_cluster.aks.kube_config[0].client_certificate)
+  client_key             = base64decode(azurerm_kubernetes_cluster.aks.kube_config[0].client_key)
+  cluster_ca_certificate = base64decode(azurerm_kubernetes_cluster.aks.kube_config[0].cluster_ca_certificate)
 }
 
 data "azurerm_client_config" "current" {}
@@ -65,13 +77,13 @@ resource "azurerm_kubernetes_cluster" "aks" {
   location            = data.azurerm_resource_group.rg.location
   resource_group_name = data.azurerm_resource_group.rg.name
   dns_prefix          = "qdbdevopsaks"
-  kubernetes_version  = "1.27"
+  kubernetes_version  = "1.34.6"
 
   # Default node pool configuration
   default_node_pool {
     name            = "default"
     node_count      = 2
-    vm_size         = "Standard_B2s"
+    vm_size         = "Standard_D2s_v3"
     os_disk_size_gb = 30
     
     tags = {
@@ -92,10 +104,17 @@ resource "azurerm_kubernetes_cluster" "aks" {
     dns_service_ip = "10.0.0.10"
   }
 
+    # Keep OIDC issuer enabled (required by Azure)
+  oidc_issuer_enabled       = true
+  open_service_mesh_enabled = false
+
+
   tags = {
     environment = "production"
     component   = "kubernetes"
   }
+
+  depends_on = [azurerm_log_analytics_workspace.logs]
 }
 
 # ============================================
@@ -144,6 +163,19 @@ resource "azurerm_key_vault" "kv" {
 }
 
 # ============================================
+# Key Vault Access Policy for Current User
+# ============================================
+resource "azurerm_key_vault_access_policy" "current_user" {
+  key_vault_id = azurerm_key_vault.kv.id
+  tenant_id    = data.azurerm_client_config.current.tenant_id
+  object_id    = data.azurerm_client_config.current.object_id
+
+  secret_permissions = [
+    "Get", "List", "Set", "Delete", "Purge"
+  ]
+}
+
+# ============================================
 # 6. GRANT AKS ACCESS TO KEY VAULT
 # ============================================
 resource "azurerm_role_assignment" "aks_kv_access" {
@@ -155,15 +187,23 @@ resource "azurerm_role_assignment" "aks_kv_access" {
 # ============================================
 # 7. SAMPLE SECRETS - For Application Use
 # ============================================
+variable "db_password" {
+  description = "Database password"
+  type        = string
+  sensitive   = true
+}
+
 resource "azurerm_key_vault_secret" "db_password" {
   name         = "db-password"
-  value        = "DevOps@2024Secure"
+  value        = var.db_password
   key_vault_id = azurerm_key_vault.kv.id
 
   tags = {
     environment = "production"
     secret_type = "database"
   }
+
+  depends_on = [azurerm_key_vault_access_policy.current_user]
 }
 
 resource "azurerm_key_vault_secret" "api_key" {
@@ -175,6 +215,8 @@ resource "azurerm_key_vault_secret" "api_key" {
     environment = "production"
     secret_type = "api"
   }
+
+  depends_on = [azurerm_key_vault_access_policy.current_user]
 }
 
 # ============================================
