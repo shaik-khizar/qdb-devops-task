@@ -7,7 +7,7 @@ pool:
 variables:
   dockerRegistryServiceConnection: 'AzureConnection'
   imageRepository: 'qdb-devops-app'
-  containerRegistry: '$(ACR_LOGIN_SERVER)'
+  containerRegistry: 'qdbacrinja.azurecr.io'
   dockerfilePath: '$(Build.SourcesDirectory)/docker/Dockerfile'
   tag: '$(Build.BuildId)'
 
