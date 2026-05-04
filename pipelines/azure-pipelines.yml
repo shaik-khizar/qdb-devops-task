@@ -77,9 +77,9 @@ stages:
                 - task: Kubernetes@1
                   displayName: 'Login to AKS'
                   inputs:
-                  connectionType: 'Kubernetes Service Connection'
-                  kubernetesServiceEndpoint: 'AzureKubeConnection'
-                  command: 'login'    
+                    connectionType: 'Kubernetes Service Connection'
+                    kubernetesServiceEndpoint: 'AzureKubeConnection'
+                    command: 'login'    
 
                 # Step 3: Update image name in deployment manifest
                 - script: |
