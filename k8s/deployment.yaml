@@ -48,7 +48,7 @@ spec:
       containers:
       - name: app
         # IMPORTANT: Replace with your ACR login server
-        image: qdbacr1234.azurecr.io/qdb-app:v1
+        image: qdbacrinja.azurecr.io/qdb-app:v1
         imagePullPolicy: Always
         
         # Port the app listens on
