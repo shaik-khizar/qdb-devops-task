@@ -121,24 +121,31 @@ stages:
                       $(Pipeline.Workspace)/drop/service.yaml
 
                 # Step 8: Get external IP
-                - script: |
-                    echo "Waiting for external IP assignment..."
-                    sleep 30
-                    kubectl get svc -n qdb-app qdb-devops-app-service
-                    EXTERNAL_IP=$(kubectl get svc -n qdb-app qdb-devops-app-service -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-                    echo "Application is accessible at: http://$EXTERNAL_IP"
+
+                - task: Kubernetes@1
                   displayName: 'Get External IP'
+                  inputs:
+                    connectionType: 'Kubernetes Service Connection'
+                    kubernetesServiceEndpoint: 'AzureKubeConnection'
+                    namespace: 'qdb-app'
+                    command: 'get'
+                    arguments: 'svc qdb-devops-app-service -o jsonpath="{.status.loadBalancer.ingress[0].ip}"'
 
-                # Step 9: Verify rollout
-                - script: |
-                    kubectl rollout status deployment/qdb-devops-app -n qdb-app --timeout=5m
+                - task: Kubernetes@1
                   displayName: 'Verify Deployment Rollout'
+                  inputs:
+                    connectionType: 'Kubernetes Service Connection'
+                    kubernetesServiceEndpoint: 'AzureKubeConnection'
+                    namespace: 'qdb-app'
+                    command: 'rollout'
+                    arguments: 'status deployment/qdb-app --timeout=5m'
 
-                # Step 10: Check pod status
-                - script: |
-                    echo "Pod Status:"
-                    kubectl get pods -n qdb-app
-                    echo ""
-                    echo "Service Status:"
-                    kubectl get svc -n qdb-app
+
+                - task: Kubernetes@1
                   displayName: 'Check Pod and Service Status'
+                  inputs:
+                    connectionType: 'Kubernetes Service Connection'
+                    kubernetesServiceEndpoint: 'AzureKubeConnection'
+                    namespace: 'qdb-app'
+                    command: 'get'
+                    arguments: 'pods,svc'    
