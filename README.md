@@ -1,4 +1,4 @@
-# QDB DevOps Task - AKS Infrastructure Project
+# QDB DevOps App - AKS Infrastructure Project
 
 ## Project Overview
 
